@@ -62,7 +62,7 @@ const AU = {
     const now = this.ctx.currentTime, target = soundOn ? level : 0;
     this.jazz.gain.setTargetAtTime(target * 0.9, now, 0.25);
     if (this.pan.pan) this.pan.pan.setTargetAtTime(clamp(pan, -0.85, 0.85), now, 0.1);
-    if (chase !== this.lastChase) { this.setDrive(chase ? 14 : rogue ? 3 : 0); this.lastChase = chase; }
+    if (chase !== this.lastChase) { this.setDrive(chase ? 5 : rogue ? 2 : 0); this.lastChase = chase; }
     const spb = 60 / (chase ? 172 : 128);
     if (this.next < now - 0.5) this.next = now + 0.05;
     while (this.next < now + 0.2) {
@@ -89,6 +89,8 @@ const AU = {
   sting() { this.blip(1480, 0.9, 'sawtooth', 0.09, 1400); this.blip(1568, 0.9, 'sawtooth', 0.09, 1500); this.blip(98, 0.8, 'sine', 0.4, 70); },
   softSting() { this.blip(1240, 0.7, 'sine', 0.06, 1180); this.blip(1318, 0.7, 'sine', 0.06, 1250); },
   screech() { this.noise(0.6, 0.35, 2600, 0, 'bandpass'); this.blip(900, 0.5, 'sawtooth', 0.15, 300); this.blip(950, 0.5, 'square', 0.08, 320); },
+  honk() { this.blip(180, 0.35, 'square', 0.22, 120); this.blip(240, 0.35, 'square', 0.14, 160); this.noise(0.15, 0.15, 900); },
+  horn() { [349, 440, 523].forEach(f => this.blip(f, 0.35, 'sawtooth', 0.07, f * 0.94)); },
   scream() { this.noise(0.9, 0.7, 1800, 0, 'bandpass'); this.blip(1200, 0.8, 'sawtooth', 0.3, 160); this.blip(1260, 0.8, 'square', 0.18, 140); this.blip(60, 0.8, 'sine', 0.6, 30); },
   wahwah() { [392, 370, 349, 330].forEach((f, i) => this.blip(f, i === 3 ? 0.8 : 0.32, 'sawtooth', 0.1, i === 3 ? 300 : null, i * 0.34)); },
   heard() { this.blip(180, 0.25, 'square', 0.12, 260); this.blip(260, 0.2, 'square', 0.1, 200, 0.2); },
@@ -282,7 +284,7 @@ function animMc(m, st, t, dt, toward) {
   u.body.position.y = 0.4 + (walking ? Math.abs(Math.sin(ph)) * 0.03 : 0);
   const state = st.state;
   // arms
-  const reach = state === 'chase' || state === 'frenzy' || st.scare;
+  const reach = !st.scare && (state === 'chase' || state === 'frenzy');
   u.arms.forEach((a, i) => {
     a.sh.rotation.x = reach ? -1.35 + Math.sin(t * 9 + i) * 0.1 : walking ? -sw * (i ? 1 : -1) * 0.6 : 0;
     a.sh.rotation.z = a.sx * (reach ? 0.15 : 0.08);
@@ -290,12 +292,13 @@ function animMc(m, st, t, dt, toward) {
   });
   if (state === 'eat') { u.arms[0].sh.rotation.x = -2.2 + Math.sin(t * 12) * 0.2; u.arms[0].el.rotation.x = -1.2; u.body.rotation.z = Math.sin(t * 6) * 0.15; } // munch… and a little dance
   else u.body.rotation.z = 0;
+  if (st.scare) { u.arms[0].sh.rotation.x = -2.7; u.arms[0].sh.rotation.z = -0.5; u.arms[0].el.rotation.x = -0.9; u.body.rotation.z = Math.sin(t * 10) * 0.06; } // the L, on his forehead, while he laughs
   // sitting: he likes sitting
   const sit = state === 'sit';
   if (sit) { u.legs.forEach(l => { l.hip.rotation.x = -1.5; l.knee.rotation.x = 0.1; }); }
   m.position.y = (m.userData.baseY || 0) - (sit ? 0.36 : 0);
   // jaw
-  const chomp = state === 'eat' ? (Math.sin(t * 14) > 0 ? 0.5 : 0.05) : st.scare ? 0.9 : reach ? 0.25 + Math.sin(t * 20) * 0.15 : 0.05;
+  const chomp = state === 'eat' ? (Math.sin(t * 14) > 0 ? 0.5 : 0.05) : st.scare ? 0.15 + Math.abs(Math.sin(t * 16)) * 0.25 : reach ? 0.25 + Math.sin(t * 20) * 0.15 : 0.05;
   u.jaw.rotation.x = chomp;
   // the stare: head locks on, eyes light up
   const staring = state === 'stare' || state === 'stage' || state === 'peek' || st.scare;
@@ -328,9 +331,9 @@ function buildLevel(s) {
   if (world?.flash) { camera.remove(world.flash); camera.remove(world.flash.target); }
   scene = new THREE.Scene(); scene.add(root);
   scene.background = new THREE.Color(0x020403);
-  scene.fog = new THREE.FogExp2(0x030604, dark ? 0.16 : 0.1);
-  root.add(new THREE.AmbientLight(0x9fd0a8, dark ? 0.05 : 0.14));
-  root.add(new THREE.HemisphereLight(0x6a8a70, 0x101008, dark ? 0.05 : 0.2));
+  scene.fog = new THREE.FogExp2(0x030604, dark ? 0.13 : 0.08);
+  root.add(new THREE.AmbientLight(0x9fd0a8, dark ? 0.1 : 0.24));
+  root.add(new THREE.HemisphereLight(0x6a8a70, 0x101008, dark ? 0.1 : 0.3));
   root.add(wallMesh(m));
   const fw = m.W * T, fh = m.H * T;
   tx.floor.wrapS = tx.floor.wrapT = THREE.RepeatWrapping; tx.floor.repeat.set(m.W, m.H);
@@ -548,8 +551,8 @@ function onEvent(e) {
     }
     case 'stageStare': AU.softSting(); toast('👀 …he\'s staring at you.', 1.8); break;
     case 'awake': AU.thunk(); toast('🎷 Wait. The stage is <b>empty</b>.', 2.6); flicker = 1.2; break;
-    case 'stare': AU.sting(); break;
-    case 'chase': AU.screech(); toast('😱 RUN!', 1); break;
+    case 'stare': AU.softSting(); break;
+    case 'chase': AU.horn(); toast('🏃 RUN!', 1); break;
     case 'lost': toast('😮‍💨 He lost you…', 1.4); break;
     case 'throw': AU.whoosh(); break;
     case 'bonk': AU.bonk(); toast('🥫 BONK! He threw a cookie tin!', 1.4); shake = 0.4; break;
@@ -566,7 +569,7 @@ function onEvent(e) {
     case 'turned': { AU.creak(); const done = S.m.valves.filter(v => v.done).length; toast(`🔧 Valve turned! ${done}/${S.m.valves.length}`, 1.6); break; }
     case 'wrong': AU.clank(0.45); toast('💥 CLANK! Wrong one… and that was LOUD.', 1.4); break;
     case 'gates': AU.rumble(); toast(L.finale ? '🌊 The floodgate is open!' : '🌊 The floodgate is open! Get to the ladder!', 2.2); shake = 0.8; break;
-    case 'frenzy': setTimeout(() => { AU.screech(); toast('🎷🎷 HE KNOWS WHERE YOU ARE. <b>RUN FOR THE LADDER!</b>', 2.6); }, 900); break;
+    case 'frenzy': setTimeout(() => { AU.horn(); toast('🎷🎷 HE KNOWS WHERE YOU ARE. <b>RUN FOR THE LADDER!</b>', 2.6); }, 900); break;
     case 'tired': toast('😮‍💨 Out of breath!', 1.1); break;
     case 'flat': toast('🔦 The battery\'s dead!', 1.6); break;
     case 'light': AU.light(); break;
@@ -583,7 +586,7 @@ function startCatch(at) {
   catchFx = { t: 0, at, yaw: look.yaw, line: LINES[Math.floor(Math.random() * LINES.length)], stage: 0 };
   if (document.pointerLockElement) document.exitPointerLock();
   vShown = undefined; renderValve(); $('#lockHint').style.display = 'none';
-  AU.scream(); const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  AU.honk();
   $('#stareFx').classList.remove('on');
 }
 function stepCatch(dt) {
@@ -591,18 +594,18 @@ function stepCatch(dt) {
   const mc = world.mc, fx = $('#caughtFx');
   if (c.t < 0.85) {
     // right in your face
-    const fwd = { x: Math.cos(c.yaw), z: Math.sin(c.yaw) }, k = 1.25, lunge = clamp(c.t / 0.18, 0, 1), d = 1.6 - lunge * 0.62;
+    const fwd = { x: Math.cos(c.yaw), z: Math.sin(c.yaw) }, k = 1, lunge = clamp(c.t / 0.25, 0, 1), d = 2.1 - lunge * 0.3;
     mc.scale.setScalar(k); mc.position.set(c.at.x + fwd.x * d, 0, c.at.z + fwd.z * d);
-    mc.userData.baseY = C.P.eye - 1.02 * k; mc.rotation.y = Math.PI / 2 - Math.atan2(-fwd.z, -fwd.x);
+    mc.userData.baseY = 0; mc.rotation.y = Math.PI / 2 - Math.atan2(-fwd.z, -fwd.x);
     animMc(mc, { state: 'chase', speed: 0, scare: true }, performance.now() / 1000, dt, 0);
     if (mc.userData.redLight) mc.userData.redLight.intensity = 0.5;
-    camera.position.set(c.at.x + (Math.random() - 0.5) * 0.06, C.P.eye + (Math.random() - 0.5) * 0.06, c.at.z);
-    camera.rotation.set(0, 0, 0); camera.lookAt(c.at.x + fwd.x, C.P.eye - 0.02, c.at.z + fwd.z);
+    camera.position.set(c.at.x, C.P.eye, c.at.z);
+    camera.rotation.set(0, 0, 0); camera.lookAt(c.at.x + fwd.x, C.P.eye - 0.35, c.at.z + fwd.z);
   } else if (c.stage === 0) {
     c.stage = 1; fx.classList.add('on'); $('#caughtSay').textContent = `“${c.line}”`; AU.wahwah();
-    fx.querySelector('.black').style.opacity = 0.75;
+    fx.querySelector('.black').style.opacity = 0.4;
   }
-  if (c.t > 2.6) fx.querySelector('.black').style.opacity = Math.min(1, 0.75 + (c.t - 2.6) * 1.5);
+  if (c.t > 2.6) fx.querySelector('.black').style.opacity = Math.min(1, 0.4 + (c.t - 2.6) * 1.5);
   if (c.t > 3) {
     fx.classList.remove('on'); fx.querySelector('.black').style.opacity = 0;
     mc.scale.setScalar(1); mc.userData.baseY = 0; catchFx = null;
@@ -666,7 +669,7 @@ function tick(dt) {
   const jazz = st.state === 'stage' ? 0.15 + near * 0.3 : st.state === 'sit' ? near * 0.4 : near;
   if (live) AU.jazzTick(jazz, r.pan, chase, S.L.look >= 2); else AU.jazzTick(0, 0, false, false);
   $('#stareFx').classList.toggle('on', live && (st.state === 'stare' || chase && r.d < 7));
-  heartT -= dt; if (live && (chase || st.state === 'stare') && heartT <= 0) { heartT = chase ? 0.45 : 0.7; AU.heart(0.35); }
+  heartT -= dt; if (live && (chase || st.state === 'stare') && heartT <= 0) { heartT = chase ? 0.6 : 0.9; AU.heart(0.15); }
   // the world
   for (const v of world.valves) { if (v.v.done) { v.spin = Math.min(Math.PI * 4, v.spin + dt * 8); v.wheel.rotation.z = v.spin; v.bulb.material.color.setHex(0x30ff60); v.l.color.setHex(0x30ff60); } else v.bulb.material.color.setHex(Math.sin(Tm * 4) > 0 ? 0xff3030 : 0x801010); }
   for (const g of world.gates) { if (S.open && g.y < C.WALL_H - 0.2) { g.y += dt * 1.2; g.g.position.y = g.y; } }
