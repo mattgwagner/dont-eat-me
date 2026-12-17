@@ -384,9 +384,9 @@ function buildLevel(s) {
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.1, 8, 24), M(0x5a6a5e)));
     g.add(mesh(new THREE.CircleGeometry(0.6, 24), B(0x000000), 0, 0, 0.02));
   }
-  // floodgates: bars across the tunnel
+  // floodgates: bars across the way to the ladder (wall checks alone turn a gate at a junction edge-on: level 3)
   for (const gt of m.gates) {
-    const [tx_, tz_] = C.tileOf(gt), ns = C.tileAt(m, tx_ - 1, tz_) === '#' && C.tileAt(m, tx_ + 1, tz_) === '#', g = new THREE.Group();
+    const ns = Math.abs(m.exit.z - gt.z) >= Math.abs(m.exit.x - gt.x), g = new THREE.Group();
     g.position.set(gt.x, 0, gt.z); g.rotation.y = ns ? 0 : Math.PI / 2; root.add(g);
     for (let i = 0; i < 9; i++) g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, C.WALL_H, 6), M(0x7a7f70), -0.9 + i * 0.225, C.WALL_H / 2, 0));
     for (const y of [0.4, 1.5, 2.6]) g.add(mesh(new THREE.BoxGeometry(2, 0.08, 0.08), M(0x5a5f50), 0, y, 0));
